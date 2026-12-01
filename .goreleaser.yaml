@@ -1,0 +1,97 @@
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+version: 2
+project_name: print-monitor
+
+before:
+  hooks:
+    - go mod tidy
+    - go test ./...
+
+builds:
+  - id: print-monitor
+    main: .
+    binary: print-monitor
+    env:
+      - CGO_ENABLED=0
+    goos: [linux]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+
+archives:
+  - id: desktop
+    formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_linux_{{ .Arch }}"
+    wrap_in_directory: true
+    files:
+      - README.md
+      - LICENSE
+      - assets/logo.svg
+      - assets/icons/*.png
+      - packaging/print-monitor.desktop
+      - src: packaging/install.sh
+        dst: install.sh
+
+nfpms:
+  - id: deb
+    package_name: print-monitor
+    file_name_template: "{{ .PackageName }}_{{ .Version }}_{{ .Arch }}"
+    vendor: sodikinnaa
+    homepage: https://github.com/sodikinnaa/print-monitor
+    maintainer: sodikinnaa <sodikinnaa@users.noreply.github.com>
+    description: |-
+      Desktop app to monitor CUPS print queues and history, and set up and share local printers.
+      Aplikasi desktop untuk melihat antrian & riwayat printer CUPS serta setup dan sharing printer.
+    license: MIT
+    section: utils
+    priority: optional
+    formats: [deb]
+    dependencies:
+      - cups-client
+      - cups-ipp-utils
+    recommends:
+      - google-chrome-stable | chromium | chromium-browser | brave-browser
+    bindir: /usr/bin
+    contents:
+      - src: packaging/print-monitor.desktop
+        dst: /usr/share/applications/print-monitor.desktop
+      - src: assets/logo.svg
+        dst: /usr/share/icons/hicolor/scalable/apps/print-monitor.svg
+      - src: assets/icons/16.png
+        dst: /usr/share/icons/hicolor/16x16/apps/print-monitor.png
+      - src: assets/icons/32.png
+        dst: /usr/share/icons/hicolor/32x32/apps/print-monitor.png
+      - src: assets/icons/48.png
+        dst: /usr/share/icons/hicolor/48x48/apps/print-monitor.png
+      - src: assets/icons/64.png
+        dst: /usr/share/icons/hicolor/64x64/apps/print-monitor.png
+      - src: assets/icons/128.png
+        dst: /usr/share/icons/hicolor/128x128/apps/print-monitor.png
+      - src: assets/icons/256.png
+        dst: /usr/share/icons/hicolor/256x256/apps/print-monitor.png
+      - src: assets/icons/512.png
+        dst: /usr/share/icons/hicolor/512x512/apps/print-monitor.png
+    scripts:
+      postinstall: packaging/postinst.sh
+      postremove: packaging/postinst.sh
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  sort: asc
+  filters:
+    exclude: ["^docs:", "^test:", "^ci:", "^chore:"]
+
+release:
+  github:
+    owner: sodikinnaa
+    name: print-monitor
+  name_template: "Print Monitor {{ .Tag }}"
+  footer: |
+    ## Download
+    - **Debian/Ubuntu (.deb)**: `sudo apt install ./print-monitor_{{ .Version }}_amd64.deb`
+    - **Linux lain (tar.gz)**: ekstrak lalu jalankan `./install.sh` (tanpa sudo)
+
+    Butuh CUPS (`lpstat`, `ipptool`) dan Chrome/Chromium/Brave untuk jendela aplikasi.

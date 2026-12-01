@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="icon" type="image/png" sizes="256x256" href="/logo.png">
+<link rel="apple-touch-icon" href="/logo.png">
+<title>Print Monitor</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --text: #1d2330; --muted: #6b7280; --line: #e5e7eb;
+    --blue: #2563eb; --green: #16a34a; --amber: #d97706; --red: #dc2626;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f1218; --card: #171b23; --text: #e6e8ee; --muted: #9aa3b2; --line: #262c38; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  main { max-width: 1000px; margin: 0 auto; padding: 24px 16px 48px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+  h1 { font-size: 20px; margin: 0; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand img { width: 32px; height: 32px; display: block; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-weight: 600; font-size: 13px; background: var(--card); border: 1px solid var(--line); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .siap .dot { background: var(--green); }
+  .mencetak .dot { background: var(--blue); animation: pulse 1.2s infinite; }
+  .nonaktif .dot, .tidak.ditemukan .dot { background: var(--red); }
+  @keyframes pulse { 50% { opacity: .3; } }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  .stat b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+  .stat span { color: var(--muted); font-size: 12px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 20px; overflow: hidden; }
+  .card h2 { font-size: 14px; margin: 0; padding: 12px 14px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+  input, select { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  th.num { text-align: right; }
+  tr:last-child td { border-bottom: 0; }
+  .user { white-space: normal; }
+  .badge { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+  .b-mencetak { color: var(--blue); background: color-mix(in srgb, var(--blue) 14%, transparent); }
+  .b-antri { color: var(--amber); background: color-mix(in srgb, var(--amber) 14%, transparent); }
+  .b-selesai { color: var(--green); background: color-mix(in srgb, var(--green) 14%, transparent); }
+  .dup { font-size: 11px; color: var(--amber); margin-left: 6px; }
+  .empty { padding: 18px 14px; color: var(--muted); }
+  .scroll { overflow-x: auto; }
+  .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; min-width: 80px; }
+  .bar i { display: block; height: 100%; background: var(--blue); }
+
+  .tabs { display: flex; gap: 4px; margin: -6px 0 18px; border-bottom: 1px solid var(--line); }
+  .tabs button { font: inherit; font-weight: 600; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); padding: 8px 12px; cursor: pointer; }
+  .tabs button.on { color: var(--blue); border-bottom-color: var(--blue); }
+  button.btn { font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer; }
+  button.btn:hover { border-color: var(--blue); }
+  button.btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  button.btn:disabled { opacity: .5; cursor: default; }
+  .switch { position: relative; display: inline-block; width: 38px; height: 22px; vertical-align: middle; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch span { position: absolute; inset: 0; background: var(--line); border-radius: 22px; transition: .15s; cursor: pointer; }
+  .switch span::before { content: ""; position: absolute; width: 16px; height: 16px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .15s; }
+  .switch input:checked + span { background: var(--green); }
+  .switch input:checked + span::before { transform: translateX(16px); }
+  .switch input:disabled + span { opacity: .5; cursor: default; }
+  .pad { padding: 14px; }
+  .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .grow { flex: 1; min-width: 200px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  code.url { font-size: 12px; background: var(--bg); border: 1px solid var(--line); padding: 2px 6px; border-radius: 4px; cursor: pointer; white-space: nowrap; }
+  code.url:hover { border-color: var(--blue); }
+  .tag { font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--bg); border: 1px solid var(--line); color: var(--muted); }
+  .tag.ok { color: var(--green); border-color: color-mix(in srgb, var(--green) 40%, transparent); }
+  .tag.def { color: var(--blue); border-color: color-mix(in srgb, var(--blue) 40%, transparent); }
+  .form { display: grid; grid-template-columns: 140px 1fr; gap: 10px 12px; align-items: center; padding: 14px; background: var(--bg); border-top: 1px solid var(--line); }
+  .form input[type=text], .form select { width: 100%; }
+  .form .full { grid-column: 1 / -1; }
+  @media (max-width: 640px) { .form { grid-template-columns: 1fr; } }
+  .msg { padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 13px; }
+  .msg.err { background: color-mix(in srgb, var(--red) 12%, transparent); color: var(--red); }
+  .msg.ok { background: color-mix(in srgb, var(--green) 12%, transparent); color: var(--green); }
+  td.wrap { white-space: normal; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1 class="brand"><img src="/logo.svg" alt="" width="32" height="32"> Print Monitor</h1>
+      <div class="sub">
+        Printer <select id="psel" title="Pilih printer"></select>
+        · diperbarui <span id="updated">-</span> · auto-refresh 5 detik
+      </div>
+      <div class="sub" id="pdev"></div>
+    </div>
+    <div id="state" class="pill"><span class="dot"></span><span id="statetext">memuat…</span></div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button data-tab="monitor" class="on">Monitor</button>
+    <button data-tab="admin" id="tab-admin-btn" hidden>Printer &amp; Sharing</button>
+  </nav>
+
+  <div id="tab-monitor">
+
+  <section class="stats">
+    <div class="stat"><b id="s-queue">-</b><span>Dalam antrian</span></div>
+    <div class="stat"><b id="s-today">-</b><span>Job hari ini</span></div>
+    <div class="stat"><b id="s-total">-</b><span>Total job tercatat</span></div>
+    <div class="stat"><b id="s-users">-</b><span>Pengirim</span></div>
+  </section>
+
+  <section class="card">
+    <h2>Antrian sekarang</h2>
+    <div class="scroll" id="queue"></div>
+  </section>
+
+  <section class="card">
+    <h2>Per pengirim</h2>
+    <div class="scroll" id="users"></div>
+  </section>
+
+  <section class="card">
+    <h2>
+      Riwayat semua job
+      <span class="controls">
+        <input id="q" type="search" placeholder="Cari pengirim…">
+        <select id="f">
+          <option value="">Semua status</option>
+          <option value="mencetak">Mencetak</option>
+          <option value="antri">Antri</option>
+          <option value="selesai">Selesai</option>
+        </select>
+      </span>
+    </h2>
+    <div class="scroll" id="history"></div>
+  </section>
+  </div>
+
+  <div id="tab-admin" hidden>
+    <div id="amsg"></div>
+
+    <section class="card">
+      <h2>Berbagi printer di jaringan</h2>
+      <div class="pad row">
+        <label class="switch"><input type="checkbox" id="share-all"><span></span></label>
+        <div class="grow">
+          <b id="share-all-text">-</b>
+          <div class="muted">Kalau aktif, printer yang di-share bisa dipakai laptop/HP lain di jaringan yang sama.</div>
+        </div>
+      </div>
+      <div class="pad" style="border-top:1px solid var(--line)">
+        <div class="muted" style="margin-bottom:6px">Alamat PC ini untuk perangkat lain (klik untuk menyalin):</div>
+        <div id="addrs" class="row"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Printer terpasang <button class="btn" id="reload-q">Muat ulang</button></h2>
+      <div class="scroll" id="queues"></div>
+    </section>
+
+    <section class="card">
+      <h2>
+        Perangkat printer terdeteksi
+        <button class="btn primary" id="scan">Scan perangkat</button>
+      </h2>
+      <div class="scroll" id="devices"><div class="empty">Klik "Scan perangkat" untuk mencari printer USB dan jaringan (±10 detik).</div></div>
+    </section>
+
+    <section class="card">
+      <h2>Tambah printer jaringan manual</h2>
+      <div class="pad muted">Kalau printer jaringan tidak muncul saat scan, masukkan alamatnya, mis. <code>ipp://192.168.1.50/ipp/print</code> atau <code>socket://192.168.1.50:9100</code>.</div>
+      <div class="pad row" style="padding-top:0">
+        <input id="manual-uri" type="text" class="grow" placeholder="ipp://192.168.1.50/ipp/print">
+        <button class="btn" id="manual-go">Setup</button>
+      </div>
+      <div id="manual-form"></div>
+    </section>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtSize = b => b >= 1048576 ? (b/1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b/1024)) + ' KB';
+const fmtTime = iso => {
+  if (!iso) return '-';
+  const d = new Date(iso);
+  return d.toLocaleDateString('id-ID', {weekday:'short', day:'numeric', month:'short'}) + ', ' +
+         d.toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'});
+};
+const isToday = iso => iso && new Date(iso).toDateString() === new Date().toDateString();
+let data = null;
+
+function markDuplicates(jobs) {
+  // job dari pengirim sama, ukuran sama, selisih < 10 menit → kemungkinan dobel
+  const dup = new Set();
+  for (const a of jobs) for (const b of jobs) {
+    if (a.id < b.id && a.user === b.user && a.size === b.size && a.time && b.time &&
+        Math.abs(new Date(a.time) - new Date(b.time)) < 10 * 60 * 1000) dup.add(b.id);
+  }
+  return dup;
+}
+
+const ALL = '__all__';
+const selected = () => $('psel').value || ALL;
+const showPrinterCol = () => selected() === ALL && data && data.printers.length > 1;
+
+function jobTable(jobs, dup) {
+  if (!jobs.length) return '<div class="empty">Tidak ada job.</div>';
+  const pc = showPrinterCol();
+  return `<table><thead><tr><th>Job</th>${pc ? '<th>Printer</th>' : ''}<th>Pengirim</th><th class="num">Ukuran</th><th>Masuk</th><th>Selesai</th><th>Status</th></tr></thead><tbody>` +
+    jobs.map(j => `<tr>
+      <td>#${esc(j.id)}</td>
+      ${pc ? `<td>${esc(j.printer)}</td>` : ''}
+      <td class="user">${esc(j.user)}${dup.has(j.id) ? '<span class="dup">⚠ kemungkinan dobel</span>' : ''}</td>
+      <td class="num">${fmtSize(j.size)}</td>
+      <td>${fmtTime(j.time)}</td>
+      <td>${j.completed ? new Date(j.completed).toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'}) : '-'}</td>
+      <td><span class="badge b-${j.status}">${j.status}</span></td>
+    </tr>`).join('') + '</tbody></table>';
+}
+
+function render() {
+  if (!data) return;
+  // isi dropdown printer (dibangun ulang hanya kalau daftar printer berubah)
+  const sel = $('psel');
+  const want = sel.value || localStorage.getItem('printer') || ALL;
+  const sig = data.printers.map(p => p.name + (p.default ? '*' : '')).join('|');
+  if (sel.dataset.sig !== sig) {
+    sel.innerHTML = (data.printers.length > 1 ? `<option value="${ALL}">Semua printer</option>` : '') +
+      data.printers.map(p => `<option value="${esc(p.name)}">${esc(p.name)}${p.default ? ' (default)' : ''}</option>`).join('');
+    sel.dataset.sig = sig;
+    const names = data.printers.map(p => p.name);
+    sel.value = names.includes(want) || (want === ALL && names.length > 1) ? want : (names[0] || '');
+  }
+
+  const cur = selected();
+  const pr = cur === ALL ? null : data.printers.find(p => p.name === cur);
+  const jobs = data.jobs.filter(j => cur === ALL || j.printer === cur), dup = markDuplicates(jobs);
+  $('updated').textContent = new Date(data.updated).toLocaleTimeString('id-ID');
+
+  let state, detail;
+  if (!data.printers.length) { state = 'tidak ditemukan'; detail = 'Tidak ada printer di CUPS'; }
+  else if (pr) { state = pr.state; detail = pr.detail; }
+  else {
+    const busy = data.printers.filter(p => p.state === 'mencetak').length;
+    const off = data.printers.filter(p => p.state === 'nonaktif').length;
+    state = busy ? 'mencetak' : off ? 'nonaktif' : 'siap';
+    detail = data.printers.map(p => `${p.name}: ${p.state}`).join('\n');
+  }
+  $('state').className = 'pill ' + state;
+  $('statetext').textContent = pr || data.printers.length <= 1 ? state[0].toUpperCase() + state.slice(1)
+    : `${data.printers.filter(p => p.state !== 'nonaktif').length}/${data.printers.length} printer aktif`;
+  $('state').title = detail;
+  $('pdev').textContent = pr && pr.device ? pr.device.replace(/\?.*$/, '').replace(/%20/g, ' ') : '';
+  document.title = `Print Monitor · ${pr ? pr.name : 'Semua printer'}`;
+
+  const queue = jobs.filter(j => j.status !== 'selesai');
+  $('s-queue').textContent = queue.length;
+  $('s-today').textContent = jobs.filter(j => isToday(j.time)).length;
+  $('s-total').textContent = jobs.length;
+
+  const by = {};
+  for (const j of jobs) {
+    const u = by[j.user] ||= {user: j.user, n: 0, size: 0, last: null};
+    u.n++; u.size += j.size;
+    if (!u.last || j.time > u.last) u.last = j.time;
+  }
+  const users = Object.values(by).sort((a, b) => b.n - a.n || a.user.localeCompare(b.user));
+  const max = Math.max(1, ...users.map(u => u.n));
+  $('s-users').textContent = users.length;
+
+  $('queue').innerHTML = jobTable(queue, dup);
+  $('users').innerHTML = users.length ? `<table><thead><tr><th>Pengirim</th><th class="num">Job</th><th></th><th class="num">Total ukuran</th><th>Terakhir cetak</th></tr></thead><tbody>` +
+    users.map(u => `<tr>
+      <td class="user"><a href="#" data-u="${esc(u.user)}">${esc(u.user)}</a></td>
+      <td class="num">${u.n}</td>
+      <td><div class="bar"><i style="width:${u.n / max * 100}%"></i></div></td>
+      <td class="num">${fmtSize(u.size)}</td>
+      <td>${fmtTime(u.last)}</td>
+    </tr>`).join('') + '</tbody></table>' : '<div class="empty">Belum ada data.</div>';
+
+  const q = $('q').value.trim().toLowerCase(), f = $('f').value;
+  $('history').innerHTML = jobTable(jobs.filter(j => (!q || j.user.toLowerCase().includes(q)) && (!f || j.status === f)), dup);
+}
+
+async function load() {
+  try {
+    const r = await fetch('/api/jobs', {cache: 'no-store'});
+    data = await r.json();
+    render();
+  } catch (e) {
+    $('statetext').textContent = 'Server tidak terhubung';
+    $('state').className = 'pill nonaktif';
+  }
+}
+
+$('q').addEventListener('input', render);
+$('f').addEventListener('change', render);
+$('psel').addEventListener('change', () => { localStorage.setItem('printer', $('psel').value); render(); });
+$('users').addEventListener('click', e => {
+  const a = e.target.closest('a[data-u]');
+  if (!a) return;
+  e.preventDefault();
+  $('q').value = a.dataset.u; $('f').value = '';
+  render();
+  $('history').scrollIntoView({behavior: 'smooth'});
+});
+
+load();
+setInterval(load, 5000);
+</script>
+
+<script>
+(() => {
+const TOKEN = '__PM_TOKEN__';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let st = null, devs = null, hostIp = '';
+
+async function api(path, body) {
+  const r = await fetch('/api/admin/' + path, {
+    method: body ? 'POST' : 'GET',
+    headers: {'X-PM-Token': TOKEN, 'Content-Type': 'application/json'},
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const d = await r.json().catch(() => ({error: 'Respon tidak valid'}));
+  if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+  return d;
+}
+function msg(text, ok) {
+  $('amsg').innerHTML = text ? `<div class="msg ${ok ? 'ok' : 'err'}">${esc(text)}</div>` : '';
+  if (text) $('amsg').scrollIntoView({behavior: 'smooth', block: 'nearest'});
+}
+function copy(t) { navigator.clipboard?.writeText(t); msg('Disalin: ' + t, true); }
+
+// ---- tab ----
+function showTab(t) {
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  $('tab-monitor').hidden = t !== 'monitor';
+  $('tab-admin').hidden = t !== 'admin';
+  localStorage.setItem('tab', t);
+  if (t === 'admin') loadStatus();
+}
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) showTab(b.dataset.tab); });
+
+// ---- status & printer terpasang ----
+async function loadStatus() {
+  try { st = await api('status'); } catch (e) { msg(e.message); return; }
+  $('share-all').checked = st.sharing;
+  $('share-all-text').textContent = st.sharing ? 'Sharing printer AKTIF' : 'Sharing printer NONAKTIF';
+  const lan = st.addresses.filter(a => a.kind !== 'Tailscale');
+  hostIp = (lan[0] || st.addresses[0] || {}).ip || st.hostname;
+  $('addrs').innerHTML = st.addresses.map(a => `<span><span class="tag">${esc(a.kind)}</span> <code class="url" data-copy="${esc(a.ip)}">${esc(a.ip)}</code></span>`).join('') +
+    `<span><span class="tag">Nama</span> <code class="url" data-copy="${esc(st.hostname)}.local">${esc(st.hostname)}.local</code></span>`;
+  renderQueues();
+}
+function renderQueues() {
+  if (!st.queues.length) { $('queues').innerHTML = '<div class="empty">Belum ada printer terpasang.</div>'; return; }
+  $('queues').innerHTML = `<table><thead><tr><th>Printer</th><th>Driver / perangkat</th><th>Di-share</th><th>Alamat untuk laptop lain</th><th></th></tr></thead><tbody>` +
+    st.queues.map(q => {
+      const url = `http://${hostIp}:631/printers/${q.name}`;
+      return `<tr>
+        <td class="wrap"><b>${esc(q.name)}</b> ${q.default ? '<span class="tag def">default</span>' : ''}<br><span class="muted">${esc(q.info)}${q.location ? ' · ' + esc(q.location) : ''}</span></td>
+        <td class="wrap"><span class="muted">${esc(q.model)}<br>${esc(q.device.replace(/\?.*$/, '').replace(/%20/g, ' '))}</span></td>
+        <td><label class="switch" title="${st.sharing ? '' : 'Aktifkan sharing di atas dulu'}"><input type="checkbox" data-share="${esc(q.name)}" ${q.shared ? 'checked' : ''}><span></span></label></td>
+        <td>${q.shared && st.sharing ? `<code class="url" data-copy="${esc(url)}">${esc(url)}</code>` : '<span class="muted">tidak di-share</span>'}</td>
+        <td>${q.default ? '' : `<button class="btn" data-default="${esc(q.name)}">Jadikan default</button>`}</td>
+      </tr>`;
+    }).join('') + '</tbody></table>' +
+    `<div class="pad muted">Windows: <i>Add printer → The printer that I want isn't listed → Select a shared printer by name</i>, lalu tempel alamat di atas. macOS/Linux/Android biasanya menemukan printer yang di-share secara otomatis.</div>`;
+}
+
+$('share-all').addEventListener('change', async e => {
+  const on = e.target.checked;
+  if (!confirm(on ? 'Aktifkan sharing printer? Perangkat lain di jaringan bisa mencetak ke printer yang di-share.' : 'Matikan sharing? Laptop/HP lain tidak bisa mencetak lagi lewat PC ini.')) { e.target.checked = !on; return; }
+  e.target.disabled = true;
+  try { await api('sharing', {enabled: on}); msg(on ? 'Sharing printer diaktifkan.' : 'Sharing printer dimatikan.', true); }
+  catch (err) { msg(err.message); }
+  e.target.disabled = false; loadStatus();
+});
+
+$('tab-admin').addEventListener('click', async e => {
+  const c = e.target.closest('[data-copy]'); if (c) return copy(c.dataset.copy);
+  const d = e.target.closest('[data-default]');
+  if (d) {
+    d.disabled = true;
+    try { await api('default', {name: d.dataset.default}); msg(`${d.dataset.default} sekarang printer default.`, true); }
+    catch (err) { msg(err.message); }
+    loadStatus();
+  }
+});
+$('tab-admin').addEventListener('change', async e => {
+  const s = e.target.closest('input[data-share]'); if (!s) return;
+  s.disabled = true;
+  try { await api('share', {name: s.dataset.share, shared: s.checked}); msg(`${s.dataset.share} ${s.checked ? 'sekarang di-share' : 'tidak di-share lagi'}.`, true); }
+  catch (err) { msg(err.message); s.checked = !s.checked; }
+  loadStatus();
+});
+$('reload-q').addEventListener('click', loadStatus);
+
+// ---- scan perangkat ----
+$('scan').addEventListener('click', async () => {
+  const b = $('scan'); b.disabled = true; b.textContent = 'Mencari…';
+  $('devices').innerHTML = '<div class="empty">Mencari printer USB dan jaringan…</div>';
+  try { devs = (await api('devices')).devices; renderDevices(); }
+  catch (err) { msg(err.message); $('devices').innerHTML = '<div class="empty">Gagal scan.</div>'; }
+  b.disabled = false; b.textContent = 'Scan ulang';
+});
+const devName = d => d.uri.startsWith('usb:') ? 'USB' : d.class === 'serial' ? 'Serial' : d.uri.split(':')[0].toUpperCase();
+function renderDevices() {
+  if (!devs.length) { $('devices').innerHTML = '<div class="empty">Tidak ada perangkat ditemukan. Pastikan printer menyala dan kabel/jaringan terhubung.</div>'; return; }
+  $('devices').innerHTML = `<table><thead><tr><th>Perangkat</th><th>Koneksi</th><th>Status</th><th></th></tr></thead><tbody>` +
+    devs.map((d, i) => `<tr>
+      <td class="wrap"><b>${esc(d.model && d.model !== 'Unknown' ? d.model : d.info)}</b><br><span class="muted">${esc(d.uri.replace(/\?.*$/, '').replace(/%20/g, ' '))}</span></td>
+      <td><span class="tag">${esc(devName(d))}</span></td>
+      <td>${d.installed.length ? `<span class="tag ok">terpasang: ${esc(d.installed.join(', '))}</span>` : '<span class="tag">belum dipasang</span>'}</td>
+      <td>${d.class === 'serial' && !d.installed.length ? '' : `<button class="btn ${d.installed.length ? '' : 'primary'}" data-setup="${i}">${d.installed.length ? 'Pasang lagi' : 'Setup'}</button>`}</td>
+    </tr><tr hidden id="form-${i}"><td colspan="4" style="padding:0"></td></tr>`).join('') + '</tbody></table>';
+}
+$('devices').addEventListener('click', e => {
+  const b = e.target.closest('[data-setup]'); if (!b) return;
+  const i = +b.dataset.setup, row = $('form-' + i);
+  if (!row.hidden) { row.hidden = true; return; }
+  row.hidden = false;
+  setupForm(row.firstElementChild, devs[i]);
+});
+$('manual-go').addEventListener('click', () => {
+  const uri = $('manual-uri').value.trim();
+  if (!/^(ipp|ipps|socket|lpd|http|https):\/\/\S+$/.test(uri)) { msg('Alamat harus diawali ipp://, ipps://, socket://, lpd://, http:// atau https://'); return; }
+  setupForm($('manual-form'), {uri, model: '', info: 'Printer jaringan', suggest: uri.startsWith('ipp') || uri.startsWith('http') ? [{name: 'everywhere', desc: 'IPP Everywhere (driverless, disarankan untuk printer jaringan)'}] : []});
+});
+
+function suggestName(d) {
+  const base = (d.model && d.model !== 'Unknown' ? d.model : d.info || 'printer').replace(/\bseries\b/ig, '');
+  let n = base.trim().replace(/[^A-Za-z0-9_.-]+/g, '-').replace(/^-+|-+$/g, '').replace(/^[^A-Za-z0-9]+/, '') || 'printer';
+  const used = new Set((st?.queues || []).map(q => q.name));
+  let c = n, k = 2; while (used.has(c)) c = `${n}-${k++}`;
+  return c.slice(0, 60);
+}
+
+function setupForm(box, d) {
+  const id = 'f' + Math.random().toString(36).slice(2, 8);
+  const opts = d.suggest.map(s => `<option value="${esc(s.name)}">${esc(s.desc)}</option>`).join('');
+  box.innerHTML = `<div class="form">
+    <label for="${id}-n">Nama printer</label><input type="text" id="${id}-n" value="${esc(suggestName(d))}" maxlength="60">
+    <label for="${id}-i">Keterangan</label><input type="text" id="${id}-i" value="${esc(d.model && d.model !== 'Unknown' ? d.model : d.info)}" maxlength="120">
+    <label for="${id}-l">Lokasi</label><input type="text" id="${id}-l" placeholder="mis. Ruang admin" maxlength="120">
+    <label for="${id}-d">Driver</label>
+    <div>
+      <select id="${id}-d">${opts || '<option value="">— tidak ada saran, cari driver di bawah —</option>'}</select>
+      <div class="row" style="margin-top:6px"><input type="text" id="${id}-q" class="grow" placeholder="Cari driver, mis. epson l3210 / hp laserjet / canon g2010"><button class="btn" id="${id}-s">Cari</button></div>
+    </div>
+    <span></span>
+    <div class="row">
+      <label><input type="checkbox" id="${id}-sh" checked> Share ke jaringan</label>
+      <label><input type="checkbox" id="${id}-df"> Jadikan default</label>
+    </div>
+    <span></span>
+    <div class="row"><button class="btn primary" id="${id}-go">Pasang printer</button><span class="muted">Alamat: ${esc(d.uri.replace(/\?.*$/, '').replace(/%20/g, ' '))}</span></div>
+  </div>`;
+  const search = async () => {
+    const q = $(id + '-q').value.trim(); if (!q) return;
+    try {
+      const r = await api('drivers?q=' + encodeURIComponent(q));
+      $(id + '-d').innerHTML = (d.suggest.some(s => s.name === 'everywhere') ? '<option value="everywhere">IPP Everywhere (driverless)</option>' : '') +
+        (r.drivers.map(s => `<option value="${esc(s.name)}">${esc(s.desc)}</option>`).join('') || '<option value="">— tidak ditemukan —</option>');
+    } catch (err) { msg(err.message); }
+  };
+  $(id + '-s').onclick = search;
+  $(id + '-q').onkeydown = e => { if (e.key === 'Enter') search(); };
+  $(id + '-go').onclick = async () => {
+    const btn = $(id + '-go'), body = {
+      name: $(id + '-n').value.trim(), info: $(id + '-i').value, location: $(id + '-l').value,
+      uri: d.uri, driver: $(id + '-d').value, shared: $(id + '-sh').checked, default: $(id + '-df').checked,
+    };
+    if (!body.driver) { msg('Pilih driver dulu.'); return; }
+    btn.disabled = true; btn.textContent = 'Memasang…';
+    try {
+      await api('add', body);
+      msg(`Printer ${body.name} berhasil dipasang${body.shared ? ' dan di-share' : ''}.`, true);
+      box.innerHTML = ''; if (box.closest('tr')) box.closest('tr').hidden = true;
+      await loadStatus();
+      if (devs) $('scan').click();
+    } catch (err) { msg(err.message); btn.disabled = false; btn.textContent = 'Pasang printer'; }
+  };
+}
+
+// fitur admin hanya muncul kalau halaman dibuka dari PC ini
+if (!TOKEN.startsWith('__')) {
+  $('tab-admin-btn').hidden = false;
+  if (localStorage.getItem('tab') === 'admin') showTab('admin');
+}
+})();
+</script>
+</body>
+</html>

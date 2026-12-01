@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Print Monitor
+GenericName=Printer Queue Monitor
+Comment=Lihat antrian, riwayat, dan sharing printer CUPS
+Exec=print-monitor
+Icon=print-monitor
+Terminal=false
+Categories=Utility;System;Settings;HardwareSettings;Printing;
+Keywords=printer;print;cups;queue;antrian;sharing;
+StartupWMClass=PrintMonitor
