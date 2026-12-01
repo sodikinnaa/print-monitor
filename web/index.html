@@ -85,6 +85,11 @@
   .msg.err { background: color-mix(in srgb, var(--red) 12%, transparent); color: var(--red); }
   .msg.ok { background: color-mix(in srgb, var(--green) 12%, transparent); color: var(--green); }
   td.wrap { white-space: normal; }
+  .b-dibatalkan { color: var(--muted); background: color-mix(in srgb, var(--muted) 16%, transparent); }
+  .b-gagal { color: var(--red); background: color-mix(in srgb, var(--red) 14%, transparent); }
+  .b-ditahan { color: var(--amber); background: color-mix(in srgb, var(--amber) 14%, transparent); }
+  button.btn.danger { color: var(--red); border-color: color-mix(in srgb, var(--red) 40%, transparent); padding: 3px 10px; font-size: 12px; }
+  button.btn.danger:hover { background: var(--red); color: #fff; border-color: var(--red); }
 </style>
 </head>
 <body>
@@ -116,7 +121,7 @@
   </section>
 
   <section class="card">
-    <h2>Antrian sekarang</h2>
+    <h2>Antrian sekarang <button class="btn danger" id="cancel-all" hidden>Batalkan semua</button></h2>
     <div class="scroll" id="queue"></div>
   </section>
 
@@ -135,6 +140,8 @@
           <option value="mencetak">Mencetak</option>
           <option value="antri">Antri</option>
           <option value="selesai">Selesai</option>
+          <option value="dibatalkan">Dibatalkan</option>
+          <option value="gagal">Gagal</option>
         </select>
       </span>
     </h2>
@@ -212,10 +219,13 @@ const ALL = '__all__';
 const selected = () => $('psel').value || ALL;
 const showPrinterCol = () => selected() === ALL && data && data.printers.length > 1;
 
+const canCancel = j => ['antri', 'mencetak', 'ditahan'].includes(j.status);
+
 function jobTable(jobs, dup) {
   if (!jobs.length) return '<div class="empty">Tidak ada job.</div>';
   const pc = showPrinterCol();
-  return `<table><thead><tr><th>Job</th>${pc ? '<th>Printer</th>' : ''}<th>Pengirim</th><th class="num">Ukuran</th><th>Masuk</th><th>Selesai</th><th>Status</th></tr></thead><tbody>` +
+  const act = window.PM_ADMIN && jobs.some(canCancel);
+  return `<table><thead><tr><th>Job</th>${pc ? '<th>Printer</th>' : ''}<th>Pengirim</th><th class="num">Ukuran</th><th>Masuk</th><th>Selesai</th><th>Status</th>${act ? '<th></th>' : ''}</tr></thead><tbody>` +
     jobs.map(j => `<tr>
       <td>#${esc(j.id)}</td>
       ${pc ? `<td>${esc(j.printer)}</td>` : ''}
@@ -224,6 +234,7 @@ function jobTable(jobs, dup) {
       <td>${fmtTime(j.time)}</td>
       <td>${j.completed ? new Date(j.completed).toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'}) : '-'}</td>
       <td><span class="badge b-${j.status}">${j.status}</span></td>
+      ${act ? `<td>${canCancel(j) ? `<button class="btn danger" data-cancel="${esc(j.printer)}" data-id="${esc(j.id)}" data-user="${esc(j.user)}">Batalkan</button>` : ''}</td>` : ''}
     </tr>`).join('') + '</tbody></table>';
 }
 
@@ -262,7 +273,8 @@ function render() {
   $('pdev').textContent = pr && pr.device ? pr.device.replace(/\?.*$/, '').replace(/%20/g, ' ') : '';
   document.title = `Print Monitor · ${pr ? pr.name : 'Semua printer'}`;
 
-  const queue = jobs.filter(j => j.status !== 'selesai');
+  const queue = jobs.filter(canCancel);
+  $('cancel-all').hidden = !(window.PM_ADMIN && queue.length);
   $('s-queue').textContent = queue.length;
   $('s-today').textContent = jobs.filter(j => isToday(j.time)).length;
   $('s-total').textContent = jobs.length;
@@ -304,6 +316,9 @@ async function load() {
 
 $('q').addEventListener('input', render);
 $('f').addEventListener('change', render);
+window.pmReload = load;
+window.pmRender = render;
+window.pmQueue = () => data ? data.jobs.filter(j => canCancel(j) && ($('psel').value === ALL || !$('psel').value || j.printer === $('psel').value)) : [];
 $('psel').addEventListener('change', () => { localStorage.setItem('printer', $('psel').value); render(); });
 $('users').addEventListener('click', e => {
   const a = e.target.closest('a[data-u]');
@@ -493,8 +508,41 @@ function setupForm(box, d) {
   };
 }
 
+// ---- batalkan job (tab Monitor) ----
+function flash(text, ok) {
+  let el = $('cmsg');
+  if (!el) { el = document.createElement('div'); el.id = 'cmsg'; $('tab-monitor').prepend(el); }
+  el.innerHTML = `<div class="msg ${ok ? 'ok' : 'err'}">${esc(text)}</div>`;
+  clearTimeout(flash.t); flash.t = setTimeout(() => { el.innerHTML = ''; }, 6000);
+}
+$('tab-monitor').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-cancel]');
+  if (!b) return;
+  const printer = b.dataset.cancel, id = +b.dataset.id;
+  if (!confirm(`Batalkan job #${id} dari ${b.dataset.user} di printer ${printer}?`)) return;
+  b.disabled = true; b.textContent = 'Membatalkan…';
+  try { await api('cancel', {printer, id}); flash(`Job #${id} dibatalkan.`, true); }
+  catch (err) { flash(err.message); b.disabled = false; b.textContent = 'Batalkan'; }
+  window.pmReload && window.pmReload();
+});
+$('cancel-all').addEventListener('click', async () => {
+  const sel = $('psel').value;
+  const printers = sel && sel !== '__all__' ? [sel] : [...new Set((window.pmQueue ? window.pmQueue() : []).map(j => j.printer))];
+  if (!printers.length) return;
+  const n = (window.pmQueue ? window.pmQueue() : []).length;
+  if (!confirm(`Batalkan SEMUA ${n} job di antrian ${printers.join(', ')}? Tidak bisa dikembalikan.`)) return;
+  const btn = $('cancel-all'); btn.disabled = true;
+  const errs = [];
+  for (const p of printers) { try { await api('cancel-all', {printer: p}); } catch (err) { errs.push(err.message); } }
+  flash(errs.length ? errs.join('; ') : 'Semua job di antrian dibatalkan.', !errs.length);
+  btn.disabled = false;
+  window.pmReload && window.pmReload();
+});
+
 // fitur admin hanya muncul kalau halaman dibuka dari PC ini
 if (!TOKEN.startsWith('__')) {
+  window.PM_ADMIN = true;
+  window.pmRender && window.pmRender();
   $('tab-admin-btn').hidden = false;
   if (localStorage.getItem('tab') === 'admin') showTab('admin');
 }

@@ -616,6 +616,48 @@ func registerAdmin(mux *http.ServeMux) {
 		writeJSON(w, 200, map[string]any{"ok": true})
 	}))
 
+	// Batalkan satu job. Hanya job yang masih di antrian (belum selesai) yang boleh.
+	mux.HandleFunc("/api/admin/cancel", admin(func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Printer string
+			ID      int
+		}
+		if decode(r, &req) != nil || !reName.MatchString(req.Printer) || req.ID <= 0 {
+			fail(w, "request tidak valid")
+			return
+		}
+		found := false
+		for _, j := range parseJobs(run("lpstat", "-W", "not-completed", "-o", req.Printer), "antri") {
+			if j.ID == req.ID && j.Printer == req.Printer {
+				found = true
+				break
+			}
+		}
+		if !found {
+			fail(w, "Job sudah selesai atau tidak ada di antrian.")
+			return
+		}
+		if out, err := runErr("cancel", req.Printer+"-"+strconv.Itoa(req.ID)); err != nil {
+			fail(w, "Gagal membatalkan: "+out)
+			return
+		}
+		writeJSON(w, 200, map[string]any{"ok": true})
+	}))
+
+	// Batalkan semua job yang masih antri di satu printer.
+	mux.HandleFunc("/api/admin/cancel-all", admin(func(w http.ResponseWriter, r *http.Request) {
+		var req struct{ Printer string }
+		if decode(r, &req) != nil || !reName.MatchString(req.Printer) || !queueExists(req.Printer) {
+			fail(w, "Printer tidak ditemukan")
+			return
+		}
+		if out, err := runErr("cancel", "-a", req.Printer); err != nil {
+			fail(w, "Gagal membatalkan: "+out)
+			return
+		}
+		writeJSON(w, 200, map[string]any{"ok": true})
+	}))
+
 	mux.HandleFunc("/api/admin/add", admin(func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
 			Name, Info, Location, URI, Driver string

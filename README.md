@@ -18,6 +18,8 @@ Aplikasi desktop Linux untuk melihat antrian &amp; riwayat printer CUPS, serta s
 - Status printer (siap / mencetak / nonaktif), auto-refresh tiap 5 detik
 - Antrian sekarang, riwayat semua job, dan rekap per pengirim (laptop / user)
 - Deteksi job yang **kemungkinan dobel** (pengirim & ukuran sama dalam 10 menit)
+- **Batalkan job** satu per satu atau semua antrian sekaligus (dengan konfirmasi; hanya dari PC server)
+- Status job lengkap: antri, mencetak, ditahan, selesai, dibatalkan, gagal
 - Dukungan banyak printer: pilih printer atau lihat semua sekaligus
 
 **Printer & Sharing**

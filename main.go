@@ -44,7 +44,7 @@ const getJobsTest = `{
   ATTR naturalLanguage attributes-natural-language en
   ATTR uri printer-uri $uri
   ATTR keyword which-jobs all
-  ATTR keyword requested-attributes job-id,time-at-creation,time-at-processing,time-at-completed
+  ATTR keyword requested-attributes job-id,job-state,time-at-creation,time-at-processing,time-at-completed
 }
 `
 
@@ -116,6 +116,10 @@ func parseJobs(text, status string) []*Job {
 
 var ippLine = regexp.MustCompile(`^(job-id|time-at-creation|time-at-processing|time-at-completed) \(integer\) = (\d+)`)
 
+// job-state IPP (RFC 8011): disimpan sebagai angka di map waktu dengan kunci "job-state"
+var ippJobStates = map[string]int64{"pending": 3, "pending-held": 4, "processing": 5,
+	"processing-stopped": 6, "canceled": 7, "aborted": 8, "completed": 9}
+
 func ippTimes() map[int]map[string]int64 {
 	// URI server (bukan per printer) → job dari semua printer sekaligus
 	out := run("ipptool", "-t", "-v", "ipp://localhost/", testFile)
@@ -125,6 +129,10 @@ func ippTimes() map[int]map[string]int64 {
 		line = strings.TrimSpace(line)
 		if line == "-- separator --" {
 			cur = map[string]int64{}
+			continue
+		}
+		if st, ok := strings.CutPrefix(line, "job-state (enum) = "); ok {
+			cur["job-state"] = ippJobStates[st]
 			continue
 		}
 		if m := ippLine.FindStringSubmatch(line); m != nil {
@@ -213,8 +221,18 @@ func snapshot() Snapshot {
 		} else {
 			j.Created = j.Time
 		}
-		if v := t["time-at-completed"]; v > 0 && j.Status == "selesai" {
-			j.Completed = isoPtr(time.Unix(v, 0))
+		if j.Status == "selesai" {
+			switch t["job-state"] {
+			case 7:
+				j.Status = "dibatalkan"
+			case 8:
+				j.Status = "gagal"
+			}
+			if v := t["time-at-completed"]; v > 0 {
+				j.Completed = isoPtr(time.Unix(v, 0))
+			}
+		} else if t["job-state"] == 4 {
+			j.Status = "ditahan"
 		}
 		j.Time = j.Created
 	}
