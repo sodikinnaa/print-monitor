@@ -22,6 +22,9 @@ Aplikasi desktop Linux untuk melihat antrian &amp; riwayat printer CUPS, serta s
 - Status job lengkap: antri, mencetak, ditahan, selesai, dibatalkan, gagal
 - Dukungan banyak printer: pilih printer atau lihat semua sekaligus
 
+- Tema **terang / gelap / ikuti sistem** (tersimpan otomatis)
+- Banner peringatan saat printer mati / kabel terlepas, lengkap dengan alasannya
+
 **Printer & Sharing**
 - Aktifkan / matikan sharing printer CUPS ke jaringan
 - Share / unshare per printer, jadikan printer default
