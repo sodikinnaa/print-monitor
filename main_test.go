@@ -102,3 +102,15 @@ func TestSimilarDrivers(t *testing.T) {
 		t.Errorf("missing similar marker: %q", got[0].Desc)
 	}
 }
+
+func TestParseRequestID(t *testing.T) {
+	cases := map[string]string{
+		"request id is gemari-print-9 (1 file(s))": "gemari-print-9",
+		"lp: error - no such printer":              "",
+	}
+	for in, want := range cases {
+		if got := parseRequestID(in); got != want {
+			t.Errorf("parseRequestID(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

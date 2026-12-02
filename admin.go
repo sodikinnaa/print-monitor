@@ -435,6 +435,32 @@ func scanDevices() []Device {
 	return list
 }
 
+// ---------- test page ----------
+
+var testPageCandidates = []string{
+	"/usr/share/cups/data/testprint",
+	"/usr/local/share/cups/data/testprint",
+}
+
+func testPageFile() string {
+	for _, p := range testPageCandidates {
+		if st, err := os.Stat(p); err == nil && !st.IsDir() {
+			return p
+		}
+	}
+	return ""
+}
+
+var reRequestID = regexp.MustCompile(`request id is (\S+)`)
+
+// "request id is gemari-print-9 (1 file(s))" → "gemari-print-9"
+func parseRequestID(out string) string {
+	if m := reRequestID.FindStringSubmatch(out); m != nil {
+		return m[1]
+	}
+	return ""
+}
+
 // ---------- validasi ----------
 
 var (
@@ -642,6 +668,27 @@ func registerAdmin(mux *http.ServeMux) {
 			return
 		}
 		writeJSON(w, 200, map[string]any{"ok": true})
+	}))
+
+	// Cetak halaman uji standar CUPS (berisi nama printer, driver, ukuran kertas,
+	// dan pola warna) ke satu printer.
+	mux.HandleFunc("/api/admin/testpage", admin(func(w http.ResponseWriter, r *http.Request) {
+		var req struct{ Name string }
+		if decode(r, &req) != nil || !reName.MatchString(req.Name) || !queueExists(req.Name) {
+			fail(w, "Printer tidak ditemukan")
+			return
+		}
+		file := testPageFile()
+		if file == "" {
+			fail(w, "File test page CUPS tidak ditemukan di sistem ini.")
+			return
+		}
+		out, err := runErr("lp", "-d", req.Name, "-t", "Test page - Print Monitor", file)
+		if err != nil {
+			fail(w, "Gagal mengirim test page: "+out)
+			return
+		}
+		writeJSON(w, 200, map[string]any{"ok": true, "job": parseRequestID(out)})
 	}))
 
 	// Batalkan semua job yang masih antri di satu printer.
