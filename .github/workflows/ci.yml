@@ -43,7 +43,11 @@ jobs:
       - name: Cek isi .zip Windows
         run: unzip -l dist/*_windows_amd64.zip | grep -q 'print-monitor.exe'
       - name: Cek .exe Windows terpisah
-        run: file dist/print-monitor_*_windows_amd64.exe | grep -q 'PE32+'
+        # format "binary" tidak disalin ke dist/, jadi baca lokasinya dari artifacts.json
+        run: |
+          jq -r '.[] | select(.extra.ID == "windows-exe") | "\(.path) dist/\(.name)"' dist/artifacts.json |
+            while read -r src dst; do cp "$src" "$dst"; done
+          file dist/print-monitor_*_windows_amd64.exe | grep -q 'PE32+'
       - name: Cek isi paket .deb
         run: |
           deb=$(ls dist/*_amd64.deb)
