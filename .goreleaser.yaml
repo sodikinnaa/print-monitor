@@ -8,7 +8,7 @@ before:
     - go test ./...
 
 builds:
-  - id: print-monitor
+  - id: linux
     main: .
     binary: print-monitor
     env:
@@ -19,8 +19,30 @@ builds:
     ldflags:
       - -s -w -X main.version={{ .Version }}
 
+  - id: windows
+    main: .
+    binary: print-monitor
+    env:
+      - CGO_ENABLED=0
+    goos: [windows]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags:
+      # windowsgui: tanpa jendela konsol saat .exe dibuka
+      - -s -w -H windowsgui -X main.version={{ .Version }}
+
 archives:
+  - id: windows
+    ids: [windows]
+    formats: [zip]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_windows_{{ .Arch }}"
+    wrap_in_directory: true
+    files:
+      - README.md
+      - LICENSE
+
   - id: desktop
+    ids: [linux]
     formats: [tar.gz]
     name_template: "{{ .ProjectName }}_{{ .Version }}_linux_{{ .Arch }}"
     wrap_in_directory: true
@@ -35,6 +57,7 @@ archives:
 
 nfpms:
   - id: deb
+    ids: [linux]
     package_name: print-monitor
     file_name_template: "{{ .PackageName }}_{{ .Version }}_{{ .Arch }}"
     vendor: sodikinnaa
@@ -93,5 +116,7 @@ release:
     ## Download
     - **Debian/Ubuntu (.deb)**: `sudo apt install ./print-monitor_{{ .Version }}_amd64.deb`
     - **Linux lain (tar.gz)**: ekstrak lalu jalankan `./install.sh` (tanpa sudo)
+    - **Windows (.zip)**: ekstrak `print-monitor_{{ .Version }}_windows_amd64.zip`, lalu buka `print-monitor.exe` (mode monitor saja)
 
-    Butuh CUPS (`lpstat`, `ipptool`) dan Chrome/Chromium/Brave untuk jendela aplikasi.
+    Linux butuh CUPS (`lpstat`, `ipptool`) dan Chrome/Chromium/Brave untuk jendela aplikasi.
+    Windows memakai Edge/Chrome yang sudah terpasang.

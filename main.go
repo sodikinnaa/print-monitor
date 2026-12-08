@@ -22,6 +22,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"sort"
 	"strconv"
 	"strings"
@@ -77,10 +78,13 @@ type Snapshot struct {
 	Printers []*Printer `json:"printers"`
 	Jobs     []*Job     `json:"jobs"`
 	Updated  string     `json:"updated"`
+	Notice   string     `json:"notice,omitempty"`
 }
 
 func run(name string, args ...string) string {
-	out, _ := exec.Command(name, args...).Output()
+	cmd := exec.Command(name, args...)
+	hideConsole(cmd)
+	out, _ := cmd.Output()
 	return string(out)
 }
 
@@ -197,6 +201,9 @@ func printers() []*Printer {
 }
 
 func snapshot() Snapshot {
+	if runtime.GOOS == "windows" {
+		return winSnapshotFrom(winQuery())
+	}
 	// tanpa nama printer → job dari semua printer
 	active := parseJobs(run("lpstat", "-W", "not-completed", "-o"), "antri")
 	done := parseJobs(run("lpstat", "-W", "completed", "-o"), "selesai")
@@ -240,10 +247,15 @@ func snapshot() Snapshot {
 	if jobs == nil {
 		jobs = []*Job{}
 	}
-	return Snapshot{prs, jobs, time.Now().Format("2006-01-02T15:04:05")}
+	return Snapshot{Printers: prs, Jobs: jobs, Updated: time.Now().Format("2006-01-02T15:04:05")}
 }
 
 func findBrowser() string {
+	for _, p := range platformBrowsers() {
+		if st, err := os.Stat(p); err == nil && !st.IsDir() {
+			return p
+		}
+	}
 	for _, b := range []string{"google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "brave-browser", "microsoft-edge"} {
 		if p, err := exec.LookPath(b); err == nil {
 			return p
@@ -278,8 +290,13 @@ func main() {
 		w.Header().Set("Cache-Control", "no-store")
 		json.NewEncoder(w).Encode(snapshot())
 	})
-	registerAdmin(mux)
-	defer os.Remove(printersTestFile)
+	// fitur admin (setup/share/batalkan job) memakai alat CUPS, jadi hanya di Linux;
+	// tanpa token di halaman, UI otomatis menyembunyikannya
+	adminOn := runtime.GOOS != "windows"
+	if adminOn {
+		registerAdmin(mux)
+		defer os.Remove(printersTestFile)
+	}
 	mux.HandleFunc("/logo.svg", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "image/svg+xml")
 		w.Write(logoSVG)
@@ -296,7 +313,7 @@ func main() {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
 		page := indexHTML
-		if isLoopback(r) {
+		if adminOn && isLoopback(r) {
 			// token admin hanya diberikan ke halaman yang dibuka dari PC ini
 			page = []byte(strings.Replace(string(indexHTML), "__PM_TOKEN__", adminToken, 1))
 		}
@@ -327,7 +344,7 @@ func main() {
 	browser := findBrowser()
 	if browser == "" {
 		fmt.Println("Chrome/Chromium tidak ditemukan, membuka di browser default:", url)
-		exec.Command("xdg-open", url).Run()
+		openDefault(url)
 		select {}
 	}
 	cfg, _ := os.UserConfigDir()
