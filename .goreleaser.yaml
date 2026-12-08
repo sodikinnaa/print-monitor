@@ -41,6 +41,12 @@ archives:
       - README.md
       - LICENSE
 
+  # .exe langsung (tanpa zip) juga diunggah ke Releases
+  - id: windows-exe
+    ids: [windows]
+    formats: [binary]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_windows_{{ .Arch }}"
+
   - id: desktop
     ids: [linux]
     formats: [tar.gz]
@@ -116,7 +122,7 @@ release:
     ## Download
     - **Debian/Ubuntu (.deb)**: `sudo apt install ./print-monitor_{{ .Version }}_amd64.deb`
     - **Linux lain (tar.gz)**: ekstrak lalu jalankan `./install.sh` (tanpa sudo)
-    - **Windows (.zip)**: ekstrak `print-monitor_{{ .Version }}_windows_amd64.zip`, lalu buka `print-monitor.exe` (mode monitor saja)
+    - **Windows (.exe)**: unduh `print-monitor_{{ .Version }}_windows_amd64.exe` lalu langsung buka (mode monitor saja); versi `.zip` juga tersedia
 
     Linux butuh CUPS (`lpstat`, `ipptool`) dan Chrome/Chromium/Brave untuk jendela aplikasi.
     Windows memakai Edge/Chrome yang sudah terpasang.
