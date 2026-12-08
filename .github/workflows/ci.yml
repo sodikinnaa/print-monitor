@@ -42,6 +42,8 @@ jobs:
           args: release --snapshot --clean
       - name: Cek isi .zip Windows
         run: unzip -l dist/*_windows_amd64.zip | grep -q 'print-monitor.exe'
+      - name: Cek .exe Windows terpisah
+        run: file dist/print-monitor_*_windows_amd64.exe | grep -q 'PE32+'
       - name: Cek isi paket .deb
         run: |
           deb=$(ls dist/*_amd64.deb)
@@ -54,5 +56,6 @@ jobs:
             dist/*.deb
             dist/*.tar.gz
             dist/*.zip
+            dist/*.exe
             dist/checksums.txt
           retention-days: 7

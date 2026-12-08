@@ -55,10 +55,11 @@ cd print-monitor_<versi>_linux_amd64
 
 Setelah terpasang, buka **Print Monitor** dari menu aplikasi.
 
-### Windows (.zip)
+### Windows (.exe)
 
-1. Unduh `print-monitor_<versi>_windows_amd64.zip` (atau `arm64` untuk PC ARM).
-2. Ekstrak, lalu buka `print-monitor.exe`. Jendela aplikasi dibuka lewat Edge/Chrome yang sudah terpasang.
+1. Unduh `print-monitor_<versi>_windows_amd64.exe` (atau `arm64` untuk PC ARM), lalu langsung buka.
+   Versi `.zip` (berisi `print-monitor.exe`, README, LICENSE) juga tersedia.
+2. Jendela aplikasi dibuka lewat Edge/Chrome yang sudah terpasang.
 
 Versi Windows hanya untuk **monitor**: status printer, antrian, riwayat, dan rekap per pengirim.
 Data diambil dari Print Spooler Windows. Fitur setup/sharing printer, batalkan job, dan perawatan masih khusus Linux (CUPS).
