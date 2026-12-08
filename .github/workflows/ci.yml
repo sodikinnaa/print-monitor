@@ -40,6 +40,8 @@ jobs:
         with:
           version: "~> v2"
           args: release --snapshot --clean
+      - name: Cek isi .zip Windows
+        run: unzip -l dist/*_windows_amd64.zip | grep -q 'print-monitor.exe'
       - name: Cek isi paket .deb
         run: |
           deb=$(ls dist/*_amd64.deb)
@@ -51,5 +53,6 @@ jobs:
           path: |
             dist/*.deb
             dist/*.tar.gz
+            dist/*.zip
             dist/checksums.txt
           retention-days: 7

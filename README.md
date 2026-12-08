@@ -3,7 +3,7 @@
 <h1 align="center">Print Monitor</h1>
 
 <p align="center">
-Aplikasi desktop Linux untuk melihat antrian &amp; riwayat printer CUPS, serta setup dan sharing printer lokal tanpa terminal.
+Aplikasi desktop Linux &amp; Windows untuk melihat antrian &amp; riwayat printer (CUPS / Windows Print Spooler), serta setup dan sharing printer lokal tanpa terminal.
 <br>
 <a href="https://github.com/sodikinnaa/print-monitor/releases/latest"><b>⬇ Download</b></a> ·
 <a href="#instalasi">Instalasi</a> ·
@@ -54,6 +54,25 @@ cd print-monitor_<versi>_linux_amd64
 ```
 
 Setelah terpasang, buka **Print Monitor** dari menu aplikasi.
+
+### Windows (.zip)
+
+1. Unduh `print-monitor_<versi>_windows_amd64.zip` (atau `arm64` untuk PC ARM).
+2. Ekstrak, lalu buka `print-monitor.exe`. Jendela aplikasi dibuka lewat Edge/Chrome yang sudah terpasang.
+
+Versi Windows hanya untuk **monitor**: status printer, antrian, riwayat, dan rekap per pengirim.
+Data diambil dari Print Spooler Windows. Fitur setup/sharing printer, batalkan job, dan perawatan masih khusus Linux (CUPS).
+
+Riwayat cetak di Windows berasal dari log *PrintService Operational* yang mati secara default.
+Aktifkan sekali lewat Command Prompt (*Run as administrator*):
+
+```bat
+wevtutil sl Microsoft-Windows-PrintService/Operational /e:true
+```
+
+Tanpa itu, yang tampil hanya antrian yang sedang berjalan.
+
+> SmartScreen mungkin memperingatkan karena `.exe` belum ditandatangani: pilih **More info → Run anyway**.
 
 ### Kebutuhan
 

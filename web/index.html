@@ -462,7 +462,7 @@ function render() {
   $('updated').textContent = new Date(data.updated).toLocaleTimeString('id-ID');
 
   let state, detail;
-  if (!data.printers.length) { state = 'tidak ditemukan'; detail = 'Tidak ada printer di CUPS'; }
+  if (!data.printers.length) { state = 'tidak ditemukan'; detail = 'Tidak ada printer terpasang'; }
   else if (pr) { state = pr.state; detail = pr.detail; }
   else {
     const busy = data.printers.filter(p => p.state === 'mencetak').length;
@@ -483,6 +483,8 @@ function render() {
       ${off.map(p => `<div class="muted">${off.length > 1 ? `<b style="display:inline">${esc(p.name)}</b>: ` : ''}${esc(reason(p))}</div>`).join('')}
       <div class="muted">Job yang dikirim akan menunggu di antrian sampai printer aktif lagi.</div></div>
     </div>` : '';
+  // info dari server, mis. riwayat cetak Windows belum aktif
+  if (data.notice) $('alert').innerHTML += `<div class="alert"><div class="muted">${esc(data.notice)}</div></div>`;
   $('state').title = detail;
   $('pdev').textContent = pr && pr.device ? pr.device.replace(/\?.*$/, '').replace(/%20/g, ' ') : '';
   document.title = `Print Monitor · ${pr ? pr.name : 'Semua printer'}`;
